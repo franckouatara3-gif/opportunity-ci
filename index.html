@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opportunity CI</title>
+<style>
+body{margin:0;background:#000;color:#eef2ff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #24304f}
+input{background:#0c1222;color:#eef2ff}button{background:#6d9bff;color:#000;font-weight:600}
+</style></head><body><main>
+<h1>Opportunity CI</h1><p>Découvrez. Vérifiez. Évoluez.</p>
+<div id="form">
+<input id="nom" placeholder="Nom complet (pour l’inscription)">
+<input id="email" type="email" placeholder="Adresse e-mail">
+<input id="mdp" type="password" placeholder="Mot de passe (8 caractères minimum)">
+<button id="inscrire">Créer mon compte</button>
+<button id="connecter">Me connecter</button>
+</div>
+<div id="compte" hidden><p id="infos"></p><button id="sortir">Se déconnecter</button></div>
+<p id="msg" role="status"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Remplacez ces deux valeurs (publiques). Ne mettez JAMAIS la clé secrète ou service_role.
+const URL_PROJET='https://ybsacwhqjocepllanvox.supabase.co';
+const CLE_PUBLIQUE='sb_publishable_VAkDAuMz8kQMBTzcPwkbTA_k44xd3hm';
+const db=supabase.createClient(URL_PROJET,CLE_PUBLIQUE);
+const $=id=>document.getElementById(id);
+const dire=t=>$('msg').textContent=t;
+async function afficher(){
+  const {data:{session}}=await db.auth.getSession();
+  $('form').hidden=!!session;$('compte').hidden=!session;
+  if(!session)return;
+  const {data,error}=await db.from('profils').select('nom,code_parrainage').single();
+  if(error)return dire(error.message);
+  $('infos').textContent=`Bonjour ${data.nom||''}. Votre code de parrainage : ${data.code_parrainage}`;
+}
+$('inscrire').onclick=async()=>{
+  const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('mdp').value,
+    options:{data:{nom:$('nom').value.trim()}}});
+  dire(error?error.message:data.session?'Compte créé.':'Vérifiez votre e-mail pour confirmer le compte.');
+  afficher();
+};
+$('connecter').onclick=async()=>{
+  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('mdp').value});
+  dire(error?error.message:'');afficher();
+};
+$('sortir').onclick=async()=>{await db.auth.signOut();dire('');afficher()};
+afficher();
+</script></body></html>
