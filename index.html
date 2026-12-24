@@ -8,6 +8,8 @@ main{max-width:420px;margin:auto;padding:24px}
 input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #24304f}
 input{background:#0c1222;color:#eef2ff}button{background:#6d9bff;color:#000;font-weight:600}
 nav{display:flex;gap:6px;flex-wrap:wrap}nav button{width:auto;font-size:14px}.c{background:#0c1222;border:1px solid #24304f;border-radius:10px;padding:14px;margin:10px 0}
+.c a{color:#6d9bff;display:block;margin:6px 0}
+body.clair{background:#f2f5fb;color:#05070d}.clair .c,.clair input{background:#fff;color:#05070d;border-color:#ccd5e8}.clair button{background:#1246c4;color:#fff}.clair .c a{color:#1246c4}
 </style></head><body><main>
 <h1>Opportunity CI</h1><p>Découvrez. Vérifiez. Évoluez.</p>
 <div id="form">
@@ -17,7 +19,7 @@ nav{display:flex;gap:6px;flex-wrap:wrap}nav button{width:auto;font-size:14px}.c{
 <button id="inscrire">Créer mon compte</button>
 <button id="connecter">Me connecter</button>
 </div>
-<div id="compte" hidden><p id="infos"></p><nav id="nav"></nav><div id="vue"></div><button id="sortir">Se déconnecter</button></div>
+<div id="compte" hidden><p id="infos"></p><nav id="nav"></nav><div id="vue"></div><button id="theme">Thème clair / sombre</button><button id="sortir">Se déconnecter</button></div>
 <p id="msg" role="status"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -32,14 +34,17 @@ let code='';
 const bloc=(t,p)=>{const d=document.createElement('div');d.className='c';const h=document.createElement('h3'),q=document.createElement('p');h.textContent=t;q.textContent=p;d.append(h,q);return d};
 async function onglet(nom){
   const v=$('vue');
-  $('nav').replaceChildren(...['Accueil','Formations','Catalogue','Historique'].map(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>onglet(n);return b}));
+  $('nav').replaceChildren(...['Accueil','Outils','Formations','Défis','Historique','Support'].map(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>onglet(n);return b}));
   let cartes=[];
   if(nom=='Accueil'){
     const {data,error}=await db.from('activations').select('id').eq('statut','validee').limit(1);
     cartes=[bloc('Statut du compte',error?'Statut indisponible.':data.length?'Activé':'Non activé. Le paiement n’est pas encore ouvert.'),bloc('Mon code de parrainage',code+' (le parrainage n’est pas encore actif)')];
   }
   if(nom=='Formations')cartes=[bloc('Bientôt disponible','Les cours et guides pratiques seront ajoutés ici.')];
-  if(nom=='Catalogue')cartes=[bloc('Outils digitaux','Productivité, création graphique, stockage, IA.'),bloc('Abonnements','Liens vers les fournisseurs officiels, prix en supplément.'),bloc('Opportunités','Informations vérifiées et datées.')];
+  const lien=(c,t,u)=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;c.append(a);return c};
+  if(nom=='Outils'){let c=bloc('Logiciels et ressources','Sites officiels. Les offres et limites dépendent de chaque éditeur.');[['Canva','https://www.canva.com'],['LibreOffice','https://fr.libreoffice.org'],['CapCut','https://www.capcut.com'],['Google Drive','https://drive.google.com']].forEach(x=>lien(c,x[0],x[1]));cartes=[c]}
+  if(nom=='Défis'){const d=['Écrivez la description d’un produit en trois phrases.','Créez une affiche simple pour un commerce.','Notez vos dépenses du jour dans un tableau.','Rédigez un message poli à un client.','Rangez dix fichiers dans des dossiers.','Apprenez un raccourci ou un geste utile sur votre téléphone.','Relisez ce que vous avez appris cette semaine.'];cartes=[bloc('Défi du jour',d[new Date().getDay()]+' Pour progresser, sans argent à gagner.')]}
+  if(nom=='Support')cartes=[lien(bloc('Support','Ne nous envoyez jamais votre code secret ou OTP.'),'Écrire sur WhatsApp : 01 60 47 82 60','https://wa.me/2250160478260')];
   if(nom=='Historique'){
     const {data,error}=await db.from('historique').select('description').order('cree_le',{ascending:false});
     cartes=error?[bloc('Erreur',error.message)]:data.length?data.map(x=>bloc('Opération',x.description)):[bloc('Historique','Aucune opération.')];
@@ -64,6 +69,8 @@ $('connecter').onclick=async()=>{
   const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('mdp').value});
   dire(error?error.message:'');afficher();
 };
+$('theme').onclick=()=>{const c=document.body.classList.toggle('clair');try{localStorage.setItem('theme',c?'clair':'sombre')}catch(e){}};
+try{if(localStorage.getItem('theme')=='clair')document.body.classList.add('clair')}catch(e){}
 $('sortir').onclick=async()=>{await db.auth.signOut();dire('');afficher()};
 afficher();
 </script></body></html>
