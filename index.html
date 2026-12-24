@@ -7,6 +7,7 @@ body{margin:0;background:#000;color:#eef2ff;font:16px/1.5 system-ui,sans-serif}
 main{max-width:420px;margin:auto;padding:24px}
 input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #24304f}
 input{background:#0c1222;color:#eef2ff}button{background:#6d9bff;color:#000;font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{width:auto;font-size:14px}.c{background:#0c1222;border:1px solid #24304f;border-radius:10px;padding:14px;margin:10px 0}
 </style></head><body><main>
 <h1>Opportunity CI</h1><p>Découvrez. Vérifiez. Évoluez.</p>
 <div id="form">
@@ -16,7 +17,7 @@ input{background:#0c1222;color:#eef2ff}button{background:#6d9bff;color:#000;font
 <button id="inscrire">Créer mon compte</button>
 <button id="connecter">Me connecter</button>
 </div>
-<div id="compte" hidden><p id="infos"></p><button id="sortir">Se déconnecter</button></div>
+<div id="compte" hidden><p id="infos"></p><nav id="nav"></nav><div id="vue"></div><button id="sortir">Se déconnecter</button></div>
 <p id="msg" role="status"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -27,13 +28,31 @@ const CLE_PUBLIQUE='sb_publishable_VAkDAuMz8kQMBTzcPwkbTA_k44xd3hm';
 const db=supabase.createClient(URL_PROJET,CLE_PUBLIQUE);
 const $=id=>document.getElementById(id);
 const dire=t=>$('msg').textContent=t;
+let code='';
+const bloc=(t,p)=>{const d=document.createElement('div');d.className='c';const h=document.createElement('h3'),q=document.createElement('p');h.textContent=t;q.textContent=p;d.append(h,q);return d};
+async function onglet(nom){
+  const v=$('vue');
+  $('nav').replaceChildren(...['Accueil','Formations','Catalogue','Historique'].map(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>onglet(n);return b}));
+  let cartes=[];
+  if(nom=='Accueil'){
+    const {data,error}=await db.from('activations').select('id').eq('statut','validee').limit(1);
+    cartes=[bloc('Statut du compte',error?'Statut indisponible.':data.length?'Activé':'Non activé. Le paiement n’est pas encore ouvert.'),bloc('Mon code de parrainage',code+' (le parrainage n’est pas encore actif)')];
+  }
+  if(nom=='Formations')cartes=[bloc('Bientôt disponible','Les cours et guides pratiques seront ajoutés ici.')];
+  if(nom=='Catalogue')cartes=[bloc('Outils digitaux','Productivité, création graphique, stockage, IA.'),bloc('Abonnements','Liens vers les fournisseurs officiels, prix en supplément.'),bloc('Opportunités','Informations vérifiées et datées.')];
+  if(nom=='Historique'){
+    const {data,error}=await db.from('historique').select('description').order('cree_le',{ascending:false});
+    cartes=error?[bloc('Erreur',error.message)]:data.length?data.map(x=>bloc('Opération',x.description)):[bloc('Historique','Aucune opération.')];
+  }
+  v.replaceChildren(...cartes);
+}
 async function afficher(){
   const {data:{session}}=await db.auth.getSession();
   $('form').hidden=!!session;$('compte').hidden=!session;
   if(!session)return;
   const {data,error}=await db.from('profils').select('nom,code_parrainage').single();
   if(error)return dire(error.message);
-  $('infos').textContent=`Bonjour ${data.nom||''}. Votre code de parrainage : ${data.code_parrainage}`;
+  $('infos').textContent=`Bonjour ${data.nom||''}`;code=data.code_parrainage;onglet('Accueil');
 }
 $('inscrire').onclick=async()=>{
   const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('mdp').value,
